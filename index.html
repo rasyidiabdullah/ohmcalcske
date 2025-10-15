@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OHMCalc@SKE</title>
+
+  <!-- iOS / PWA friendly -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="OHMCalc@SKE">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- simple SVG icon as data URI -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='20' fill='%23ff7a00'/%3E%3Ctext x='50%25' y='54%25' font-size='48' font-family='Arial' fill='white' text-anchor='middle' dominant-baseline='middle'%3EΩ%3C/text%3E%3C/svg%3E">
+
+  <style>
+    :root{
+      --accent:#ff7a00;
+      --bg:#fff9f4;
+      --card:#ffffff;
+      --muted:#666;
+    }
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;}
+    body{background:linear-gradient(180deg,#fffaf0,#fff);padding:12px;box-sizing:border-box;color:#222;}
+    header{display:flex;gap:12px;align-items:center;justify-content:center;padding:12px 10px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#ff9a33);color:#fff;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.08)}
+    header h1{font-size:18px;margin:0}
+    .nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+    .nav button{background:transparent;border:2px solid var(--accent);color:var(--accent);padding:8px 10px;border-radius:10px;font-weight:600;cursor:pointer}
+    .nav button.active{background:var(--accent);color:#fff}
+    main{max-width:820px;margin:0 auto}
+    .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    label{display:block;font-size:13px;color:var(--muted);margin:8px 0 6px}
+    input[type="number"], select, input[type="text"]{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;font-size:15px;box-sizing:border-box}
+    .flex{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+    .result{margin-top:10px;padding:10px;border-radius:8px;background:#fff7ea;border:1px solid rgba(255,122,0,0.12);font-weight:700}
+    small{color:var(--muted)}
+    .row{display:flex;gap:8px}
+    @media(min-width:720px){
+      .row > *{flex:1}
+    }
+    footer{font-size:13px;color:var(--muted);text-align:center;padding:8px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚡ OHMCalc@SKE</h1>
+  </header>
+
+  <main>
+    <nav class="nav" role="navigation" aria-label="Menu">
+      <button id="btn1" class="active" onclick="show('menu1',this)">Nilai ← Warna</button>
+      <button id="btn2" onclick="show('menu2',this)">Warna ← Nilai</button>
+      <button id="btn3" onclick="show('menu3',this)">Kiraan Rintangan</button>
+      <button id="btn4" onclick="show('menu4',this)">Info / Help</button>
+    </nav>
+
+    <!-- Menu 1 -->
+    <section id="menu1" class="card" role="region" aria-labelledby="btn1">
+      <h2>Menu 1 — Nilai Perintang Berdasarkan Warna</h2>
+      <div class="row" style="margin-top:8px">
+        <div>
+          <label>Warna Jalur 1</label>
+          <select id="m1c1"></select>
+        </div>
+        <div>
+          <label>Warna Jalur 2</label>
+          <select id="m1c2"></select>
+        </div>
+        <div>
+          <label>Warna Jalur 3 (Multiplier)</label>
+          <select id="m1c3"></select>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <button class="btn" onclick="m1Calc()">Kira Nilai</button>
+      </div>
+      <div id="m1res" class="result" aria-live="polite" style="display:none"></div>
+      <small>Contoh: Merah, Kuning, Jingga → 240 Ω</small>
+    </section>
+
+    <!-- Menu 2 -->
+    <section id="menu2" class="card" role="region" aria-labelledby="btn2" style="display:none">
+      <h2>Menu 2 — Warna Berdasarkan Nilai Perintang</h2>
+      <label>Masukkan nilai (Ω)</label>
+      <input type="number" id="m2val" placeholder="cth: 240" />
+      <div style="margin-top:10px">
+        <button class="btn" onclick="m2Calc()">Cari Warna</button>
+      </div>
+      <div id="m2res" class="result" aria-live="polite" style="display:none"></div>
+      <small>Keluar sebagai 3 jalur warna (d1, d2, multiplier)</small>
+    </section>
+
+    <!-- Menu 3 -->
+    <section id="menu3" class="card" role="region" aria-labelledby="btn3" style="display:none">
+      <h2>Menu 3 — Kiraan Rintangan (Siri / Selari) untuk R1–R5</h2>
+      <label>Pilih jenis litar</label>
+      <select id="m3type">
+        <option value="siri">Siri</option>
+        <option value="selari">Selari</option>
+      </select>
+
+      <div style="margin-top:10px">
+        <div class="row">
+          <div><label>R1 (Ω)</label><input type="number" id="r1" placeholder="0" /></div>
+          <div><label>R2 (Ω)</label><input type="number" id="r2" placeholder="0" /></div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div><label>R3 (Ω)</label><input type="number" id="r3" placeholder="0" /></div>
+          <div><label>R4 (Ω)</label><input type="number" id="r4" placeholder="0" /></div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div><label>R5 (Ω)</label><input type="number" id="r5" placeholder="0" /></div>
+          <div style="align-self:end"><button class="btn" onclick="m3Calc()">Kira Jumlah</button></div>
+        </div>
+      </div>
+
+      <div id="m3res" class="result" aria-live="polite" style="display:none"></div>
+      <small>Kosongkan nilai yang tidak digunakan atau isi 0.</small>
+    </section>
+
+    <!-- Menu 4 -->
+    <section id="menu4" class="card" role="region" aria-labelledby="btn4" style="display:none">
+      <h2>Info / Panduan</h2>
+      <p><strong>Kod warna perintang (jalur 1 & 2):</strong></p>
+      <ul>
+        <li>Hitam=0, Coklat=1, Merah=2, Jingga=3, Kuning=4</li>
+        <li>Hijau=5, Biru=6, Ungu=7, Kelabu=8, Putih=9</li>
+      </ul>
+      <p><strong>Multiplier (jalur 3):</strong> nilai multiplier ialah 10^n mengikut warna (Hitam ×1, Coklat ×10, Merah ×100, Jingga ×1k...)</p>
+      <p><strong>Contoh:</strong> Warna Merah, Kuning, Jingga → (2,4) × 10^3 → 24 × 10 = 240 Ω (bergantung cara nyatakan)</p>
+      <p>Untuk tambah ke Home Screen iPhone: buka laman ini di Safari → tekan ikon <em>Share</em> → pilih <em>Add to Home Screen</em>.</p>
+    </section>
+
+    <footer class="card" style="text-align:center">
+      Dibina untuk OHMCalc@SKE • Tema oren • Versi mudah alih
+    </footer>
+  </main>
+
+<script>
+  // Warna dan kod
+  const colorList = [
+    {name:'Hitam',code:0},
+    {name:'Coklat',code:1},
+    {name:'Merah',code:2},
+    {name:'Jingga',code:3},
+    {name:'Kuning',code:4},
+    {name:'Hijau',code:5},
+    {name:'Biru',code:6},
+    {name:'Ungu',code:7},
+    {name:'Kelabu',code:8},
+    {name:'Putih',code:9}
+  ];
+
+  // populate selects for Menu1
+  function populateSelect(id, multiplier=false){
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    colorList.forEach((c,idx)=>{
+      const opt = document.createElement('option');
+      opt.value = idx;
+      if(multiplier){
+        // show multiplier as ×10^n
+        opt.text = c.name + ' (×' + Math.pow(10,c.code) + ')';
+      } else {
+        opt.text = c.name;
+      }
+      sel.appendChild(opt);
+    });
+    // default commonly used
+    sel.selectedIndex = 2; // Merah
+  }
+  populateSelect('m1c1',false);
+  populateSelect('m1c2',false);
+  populateSelect('m1c3',true);
+
+  // nav
+  function show(id, btn){
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    document.querySelectorAll('main section.card').forEach(s=>s.style.display='none');
+    document.getElementById(id).style.display='block';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // Menu1 calculate
+  function m1Calc(){
+    const a = parseInt(document.getElementById('m1c1').value);
+    const b = parseInt(document.getElementById('m1c2').value);
+    const m = parseInt(document.getElementById('m1c3').value);
+    const value = ((a*10)+b) * Math.pow(10,m);
+    const el = document.getElementById('m1res');
+    el.style.display='block';
+    el.innerText = `Nilai perintang: ${formatOhm(value)}`;
+  }
+
+  // Menu2 calculate (value to colors)
+  function m2Calc(){
+    const v = parseFloat(document.getElementById('m2val').value);
+    const el = document.getElementById('m2res');
+    if(!v || v<=0){ alert('Sila masukkan nilai ohm yang sah (>0)'); return;}
+    // find multiplier to make two significant digits
+    let multiplier = 0;
+    let base = v;
+    while(base >= 100){
+      base = base / 10;
+      multiplier++;
+    }
+    // round base to integer
+    base = Math.round(base);
+    if(base >= 100){ base = Math.floor(base / 10); multiplier++; } // adjust if rounding overflow
+    const d1 = Math.floor(base / 10);
+    const d2 = base % 10;
+    const color1 = colorList.find(c=>c.code===d1).name;
+    const color2 = colorList.find(c=>c.code===d2).name;
+    const color3 = colorList.find(c=>c.code===multiplier).name || 'Hitam';
+    el.style.display='block';
+    el.innerHTML = `Warna: <b>${color1}</b>, <b>${color2}</b>, <b>${color3}</b> <br><small>(${formatOhm(v)} ≈ ${d1}${d2} × 10^${multiplier})</small>`;
+  }
+
+  // Menu3 calculate R1-R5
+  function m3Calc(){
+    const type = document.getElementById('m3type').value;
+    const vals = ['r1','r2','r3','r4','r5'].map(id=>parseFloat(document.getElementById(id).value) || 0).filter(n=>n>0);
+    const el = document.getElementById('m3res');
+    if(vals.length===0){ alert('Sila masukkan sekurang-kurangnya satu nilai rintangan (lebih dari 0).'); return; }
+    let total=0;
+    if(type==='siri'){
+      total = vals.reduce((a,b)=>a+b,0);
+    } else {
+      // parallel: 1 / sum(1/R)
+      const sumInv = vals.reduce((a,b)=>a + (1/b),0);
+      total = 1 / sumInv;
+    }
+    el.style.display='block';
+    el.innerText = `Jumlah Rintangan (${type==='siri'?'Siri':'Selari'}): ${formatOhm(total)}`;
+  }
+
+  // helper formatting
+  function formatOhm(v){
+    if(v>=1e6) return (v/1e6).toFixed(3).replace(/\.?0+$/,'') + ' MΩ';
+    if(v>=1e3) return (v/1e3).toFixed(3).replace(/\.?0+$/,'') + ' kΩ';
+    return Math.round((v+Number.EPSILON)*100)/100 + ' Ω';
+  }
+
+  // initial show
+  show('menu1');
+</script>
+</body>
+</html>
